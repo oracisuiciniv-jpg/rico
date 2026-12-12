@@ -19,6 +19,11 @@ h1{color:#ffd700;margin-top:0;font-size:22px}
 .btn-girar{background:#ffdf00;color:#2b0938;border:none;padding:14px;font-size:19px;font-weight:bold;border-radius:50px;cursor:pointer;width:100%}
 .btn-girar:disabled{background:#666;color:#aaa;cursor:not-allowed}
 #mensagem{margin-top:15px;font-size:16px;font-weight:bold;min-height:24px;color:#00ffcc}
+.btn-comprar{margin-top:12px;background:#00c853;color:#fff;border:none;padding:12px;font-size:16px;font-weight:bold;border-radius:50px;cursor:pointer;width:100%}
+#area-pix{display:none;background:#12021a;border:2px solid #00c853;border-radius:15px;padding:15px;margin-top:15px}
+#area-pix img{background:#fff;padding:8px;border-radius:10px;width:180px;height:180px;margin:10px auto;display:block}
+.btn-copiar{background:#ffd700;color:#000;border:none;padding:10px;width:100%;font-weight:bold;border-radius:8px;cursor:pointer;margin-bottom:8px}
+.btn-zap{display:block;background:#25d366;color:#fff;text-decoration:none;padding:11px;width:100%;font-weight:bold;border-radius:8px;font-size:15px}
 .btn-admin{margin-top:25px;background:transparent;border:1px solid #666;color:#888;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:12px}
 #painel-admin{display:none;background:#1e1e1e;border:2px solid #00ffcc;border-radius:15px;padding:18px;margin-top:15px;max-width:400px;width:100%;text-align:left}
 #painel-admin h3{margin:0 0 10px 0;color:#00ffcc;font-size:16px}
@@ -44,6 +49,15 @@ h1{color:#ffd700;margin-top:0;font-size:22px}
     </div>
     <button class="btn-girar" id="btn-girar" onclick="girar()" disabled>GIRAR AGORA</button>
     <div id="mensagem">Digite um código válido para jogar</div>
+
+    <button class="btn-comprar" onclick="togglePix()">💎 COMPRAR 3 GIROS (R$ 0,50)</button>
+
+    <div id="area-pix">
+        <strong style="color:#00ffcc;">Pague R$ 0,50 via Pix</strong>
+        <img id="img-qr" alt="QR Code Pix">
+        <button class="btn-copiar" onclick="copiarPix()">📋 Copiar Pix Copia e Cola</button>
+        <a id="link-zap" class="btn-zap" target="_blank">📲 Enviar Comprovante no WhatsApp</a>
+    </div>
 </div>
 
 <button class="btn-admin" onclick="abrirAdmin()">🔒 Área do Administrador</button>
@@ -51,7 +65,7 @@ h1{color:#ffd700;margin-top:0;font-size:22px}
 <div id="painel-admin">
     <h3>🎟️ Criar Acesso para Cliente</h3>
     <div class="row">
-        <input type="text" id="novo-codigo" placeholder="Ex: TESTE1" style="flex:1;text-transform:uppercase;">
+        <input type="text" id="novo-codigo" placeholder="Ex: CLIENTE01" style="flex:1;text-transform:uppercase;">
         <input type="number" id="novos-giros" value="3" style="width:60px;">
     </div>
     <button class="btn-salvar" onclick="criarCliente()">Gerar Código e Link</button>
@@ -80,6 +94,26 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const SENHA_ADMIN = "120595";
+
+const PIX_COPIA_COLA = "00020126580014br.gov.bcb.pix013659caabb0-5da7-49cb-a11e-326086deef6652040000530398654040.505802BR5915SORTEIO PREMIOS6008SALVADOR62070503***6304ACD2";
+const WHATSAPP_NUM = "5571996680611";
+
+const qrHost = ["api", "qrserver", "com"].join(".");
+document.getElementById("img-qr").src = `https://${qrHost}/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PIX_COPIA_COLA)}`;
+
+const zapHost = ["wa", "me"].join(".");
+const msgZap = encodeURIComponent("Olá! Acabei de pagar R$ 0,50 no Pix pelos 3 giros. Segue o comprovante:");
+document.getElementById("link-zap").href = `https://${zapHost}/${WHATSAPP_NUM}?text=${msgZap}`;
+
+window.togglePix = function() {
+    const box = document.getElementById("area-pix");
+    box.style.display = (box.style.display === "block") ? "none" : "block";
+};
+
+window.copiarPix = function() {
+    navigator.clipboard.writeText(PIX_COPIA_COLA);
+    alert("Código Pix de R$ 0,50 copiado! Cole na área Pix Copia e Cola do seu banco.");
+};
 
 let codigoAtual = "";
 let giros = 0;
@@ -155,7 +189,7 @@ window.girar = async function() {
             girando = false;
             atualizarTela();
             document.getElementById("mensagem").style.color = ganhou ? "#00ffcc" : "#ff6666";
-            document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
+ document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
         }
     }, 80);
 };
@@ -204,7 +238,7 @@ window.salvarChances = async function() {
 
 getDoc(doc(db, "config", "geral")).then(snap => {
     if (snap.exists() && snap.data().premios) premios = snap.data().premios;
- const c = new URLSearchParams(window.location.search).get("c");
+    const c = new URLSearchParams(window.location.search).get("c");
     if (c) { document.getElementById("input-codigo").value = c; carregarCodigo(); }
 });
 </script>
