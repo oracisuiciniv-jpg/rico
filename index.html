@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteio de Prêmios</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#1a0526;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:15px}
+.container{background:#2b0938;border:4px solid #ffd700;border-radius:20px;padding:20px;max-width:400px;width:100%;text-align:center}
+h1{color:#ffd700;margin-top:0;font-size:22px}
+.codigo-box{display:flex;gap:8px;margin-bottom:15px}
+.codigo-box input{flex:1;padding:10px;border-radius:8px;border:1px solid #ffd700;background:#1a0526;color:#fff;font-size:16px;text-align:center;text-transform:uppercase}
+.codigo-box button{background:#ffd700;color:#000;border:none;padding:0 15px;border-radius:8px;font-weight:bold;cursor:pointer}
+.giros-box{background:#1a0526;padding:10px;border-radius:8px;margin-bottom:15px;border:1px solid #ffd700;font-size:18px}
+.roleta{display:flex;justify-content:space-between;gap:8px;background:#12021a;padding:12px;border-radius:12px;border:2px solid #e6a800;margin-bottom:15px}
+.slot{background:#fff;color:#000;width:33%;height:95px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:bold}
+.slot span{font-size:11px;margin-top:4px;color:#333}
+.btn-girar{background:#ffdf00;color:#2b0938;border:none;padding:14px;font-size:19px;font-weight:bold;border-radius:50px;cursor:pointer;width:100%}
+.btn-girar:disabled{background:#666;color:#aaa;cursor:not-allowed}
+#mensagem{margin-top:15px;font-size:16px;font-weight:bold;min-height:24px;color:#00ffcc}
+.btn-admin{margin-top:25px;background:transparent;border:1px solid #666;color:#888;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:12px}
+#painel-admin{display:none;background:#1e1e1e;border:2px solid #00ffcc;border-radius:15px;padding:18px;margin-top:15px;max-width:400px;width:100%;text-align:left}
+#painel-admin h3{margin:0 0 10px 0;color:#00ffcc;font-size:16px}
+.row{margin-bottom:8px;display:flex;gap:5px;align-items:center}
+.row input{padding:7px;border-radius:5px;border:1px solid #444;background:#333;color:#fff}
+.btn-salvar{background:#00ffcc;color:#000;border:none;padding:10px;width:100%;font-weight:bold;border-radius:5px;cursor:pointer;margin-top:5px}
+.box-link{background:#111;padding:10px;border-radius:8px;margin-top:10px;font-size:12px;word-break:break-all;border:1px dashed #00ffcc;display:none}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✨ SORTEIO DE PRÊMIOS ✨</h1>
+    <div class="codigo-box">
+        <input type="text" id="input-codigo" placeholder="Digite seu código">
+        <button onclick="carregarCodigo()">ENTRAR</button>
+    </div>
+    <div class="giros-box">Giros disponíveis: <strong id="giros-count">0</strong></div>
+    <div class="roleta">
+        <div class="slot" id="slot1">2M<span>Prêmio</span></div>
+        <div class="slot" id="slot2">2M<span>Prêmio</span></div>
+        <div class="slot" id="slot3">2M<span>Prêmio</span></div>
+    </div>
+    <button class="btn-girar" id="btn-girar" onclick="girar()" disabled>GIRAR AGORA</button>
+    <div id="mensagem">Digite um código válido para jogar</div>
+</div>
+
+<button class="btn-admin" onclick="abrirAdmin()">🔒 Área do Administrador</button>
+
+<div id="painel-admin">
+    <h3>🎟️ Criar Acesso para Cliente</h3>
+    <div class="row">
+        <input type="text" id="novo-codigo" placeholder="Ex: TESTE1" style="flex:1;text-transform:uppercase;">
+        <input type="number" id="novos-giros" value="3" style="width:60px;">
+    </div>
+    <button class="btn-salvar" onclick="criarCliente()">Gerar Código e Link</button>
+    <div id="resultado-link" class="box-link"></div>
+    <hr style="border-color:#333;margin:15px 0;">
+    <h3>⚙️ Chances (%) — Soma = 100%</h3>
+    <div id="lista-premios"></div>
+    <button class="btn-salvar" onclick="salvarChances()">Salvar Chances</button>
+</div>
+
+<script type="module">
+const host = ["www", "gstatic", "com"].join(".");
+const caminho = `https://${host}/firebasejs/10.12.2/`;
+const { initializeApp } = await import(caminho + "firebase-app.js");
+const { getFirestore, doc, getDoc, setDoc, updateDoc } = await import(caminho + "firebase-firestore.js");
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDKLRzrG7C-my1LkfvJLDLtdi7DXMOqqss",
+    authDomain: ["sorteio-perolas", "firebaseapp", "com"].join("."),
+    projectId: "sorteio-perolas",
+    storageBucket: "sorteio-perolas.firebasestorage.app",
+    messagingSenderId: "272378692865",
+    appId: "1:272378692865:web:0332b0ec850d15f9368700"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const SENHA_ADMIN = "120595";
+
+let codigoAtual = "";
+let giros = 0;
+let girando = false;
+let premios = [
+    { emoji: "2M", nome: "Prêmio 2M", chance: 4 },
+    { emoji: "0", nome: "Nada", chance: 32 },
+    { emoji: "0", nome: "Zero", chance: 32 },
+    { emoji: "❌", nome: "Tente Outra Vez", chance: 32 }
+];
+
+function atualizarTela() {
+    document.getElementById("giros-count").innerText = giros;
+    document.getElementById("btn-girar").disabled = (giros <= 0 || girando || !codigoAtual);
+}
+
+window.carregarCodigo = async function() {
+    const input = document.getElementById("input-codigo").value.trim().toUpperCase();
+    if (!input) return alert("Digite um código!");
+    document.getElementById("mensagem").style.color = "#ffd700";
+    document.getElementById("mensagem").innerText = "Verificando...";
+    try {
+        const snap = await getDoc(doc(db, "clientes", input));
+        if (snap.exists()) {
+            codigoAtual = input;
+            giros = snap.data().giros;
+            atualizarTela();
+            document.getElementById("mensagem").style.color = giros > 0 ? "#00ffcc" : "#ff6666";
+            document.getElementById("mensagem").innerText = giros > 0 ? `Código ${codigoAtual} ativo!` : "Seus giros acabaram!";
+        } else {
+            codigoAtual = ""; giros = 0; atualizarTela();
+            document.getElementById("mensagem").style.color = "#ff6666";
+            document.getElementById("mensagem").innerText = "Código inválido!";
+        }
+    } catch (e) {
+        alert("Erro ao conectar: " + e.message);
+    }
+};
+
+window.girar = async function() {
+    if (giros <= 0 || girando || !codigoAtual) return;
+    girando = true;
+    giros--;
+    document.getElementById("mensagem").innerText = "";
+    atualizarTela();
+
+    const docRef = doc(db, "clientes", codigoAtual);
+    await updateDoc(docRef, { giros: giros });
+
+    let rand = Math.random() * 100, acum = 0, res = premios[3];
+    for (let p of premios) {
+        acum += parseFloat(p.chance);
+        if (rand <= acum) { res = p; break; }
+    }
+
+    const ganhou = (res.emoji === "2M");
+    let s1 = ganhou ? res : premios[0];
+    let s2 = ganhou ? res : premios[1];
+    let s3 = ganhou ? res : premios[3];
+    if (ganhou) await updateDoc(docRef, { ganhou: true });
+
+    let c = 0;
+    const timer = setInterval(() => {
+        ["slot1", "slot2", "slot3"].forEach(id => {
+            let r = premios[Math.floor(Math.random() * premios.length)];
+            document.getElementById(id).innerHTML = `${r.emoji}<span>${r.nome}</span>`;
+        });
+        if (++c > 20) {
+            clearInterval(timer);
+            document.getElementById("slot1").innerHTML = `${s1.emoji}<span>${s1.nome}</span>`;
+            document.getElementById("slot2").innerHTML = `${s2.emoji}<span>${s2.nome}</span>`;
+            document.getElementById("slot3").innerHTML = `${s3.emoji}<span>${s3.nome}</span>`;
+            girando = false;
+            atualizarTela();
+            document.getElementById("mensagem").style.color = ganhou ? "#00ffcc" : "#ff6666";
+            document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
+        }
+    }, 80);
+};
+
+window.abrirAdmin = function() {
+    const p = document.getElementById("painel-admin");
+    if (p.style.display === "block") { p.style.display = "none"; return; }
+    if (prompt("Senha:") === SENHA_ADMIN) {
+        p.style.display = "block";
+        document.getElementById("lista-premios").innerHTML = premios.map((item, i) => `
+            <div class="row">
+                <input type="text" id="e-${i}" value="${item.emoji}" style="width:45px;text-align:center;">
+                <input type="text" id="n-${i}" value="${item.nome}" style="width:140px;">
+                <input type="number" id="c-${i}" value="${item.chance}" style="width:55px;"> %
+            </div>`).join("");
+    } else alert("Senha incorreta!");
+};
+
+window.criarCliente = async function() {
+    const cod = document.getElementById("novo-codigo").value.trim().toUpperCase();
+    const qtd = parseInt(document.getElementById("novos-giros").value) || 0;
+    if (!cod || qtd <= 0) return alert("Preencha o código e os giros!");
+    try {
+        await setDoc(doc(db, "clientes", cod), { giros: qtd, ganhou: false });
+        const link = `${window.location.href.split('?')[0]}?c=${cod}`;
+        const box = document.getElementById("resultado-link");
+        box.style.display = "block";
+        box.innerHTML = `✅ Código <strong>${cod}</strong> criado (${qtd} giros)!<br>Link: <strong>${link}</strong>`;
+    } catch (e) {
+        alert("Erro ao salvar: " + e.message);
+    }
+};
+
+window.salvarChances = async function() {
+    let soma = 0, novos = [];
+    for (let i = 0; i < premios.length; i++) {
+        let ch = parseFloat(document.getElementById(`c-${i}`).value) || 0;
+        soma += ch;
+        novos.push({ emoji: document.getElementById(`e-${i}`).value, nome: document.getElementById(`n-${i}`).value, chance: ch });
+    }
+    if (soma !== 100) return alert(`Soma está em ${soma}%. Precisa dar 100%.`);
+    premios = novos;
+    await setDoc(doc(db, "config", "geral"), { premios });
+    alert("Salvo!");
+};
+
+getDoc(doc(db, "config", "geral")).then(snap => {
+    if (snap.exists() && snap.data().premios) premios = snap.data().premios;
+ const c = new URLSearchParams(window.location.search).get("c");
+    if (c) { document.getElementById("input-codigo").value = c; carregarCodigo(); }
+});
+</script>
+</body>
+</html>
