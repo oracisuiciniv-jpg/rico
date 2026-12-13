@@ -173,8 +173,10 @@ window.girar = async function() {
     let s1 = ganhou ? res : premios[0];
     let s2 = ganhou ? res : premios[1];
     let s3 = ganhou ? res : premios[3];
-    if (ganhou) await updateDoc(docRef, { ganhou: true });
-
+    if (ganhou) {
+    const vitoriasAtuais = (await getDoc(docRef)).data().vitorias || 0;
+    await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1 });
+}
     let c = 0;
     const timer = setInterval(() => {
         ["slot1", "slot2", "slot3"].forEach(id => {
