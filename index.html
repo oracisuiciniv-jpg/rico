@@ -121,6 +121,34 @@ window.copiarPix = function() {
     navigator.clipboard.writeText(PIX_COPIA_COLA);
     alert("Código Pix de R$ 5,00 copiado! Cole na área Pix Copia e Cola do seu banco.");
 };
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function tocarSom(tipo) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const agora = audioCtx.currentTime;
+    if (tipo === "giro") {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(600, agora);
+        gain.gain.setValueAtTime(0.08, agora); gain.gain.exponentialRampToValueAtTime(0.001, agora + 0.04);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(agora); osc.stop(agora + 0.04);
+    } else if (tipo === "ganhou") {
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = "triangle"; osc.frequency.setValueAtTime(freq, agora + i * 0.12);
+            gain.gain.setValueAtTime(0.2, agora + i * 0.12); gain.gain.exponentialRampToValueAtTime(0.001, agora + i * 0.12 + 0.35);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(agora + i * 0.12); osc.stop(agora + i * 0.12 + 0.35);
+        });
+    } else if (tipo === "perdeu") {
+        [300, 220].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, agora + i * 0.18);
+            gain.gain.setValueAtTime(0.1, agora + i * 0.18); gain.gain.exponentialRampToValueAtTime(0.001, agora + i * 0.18 + 0.25);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(agora + i * 0.18); osc.stop(agora + i * 0.18 + 0.25);
+        });
+    }
+}
 
 let codigoAtual = "";
 let giros = 0;
@@ -198,6 +226,8 @@ window.girar = async function() {
 
     let c = 0;
     const timer = setInterval(() => {
+       tocarSom("giro");
+
         ["slot1", "slot2", "slot3"].forEach(id => {
             let r = premios[Math.floor(Math.random() * premios.length)];
             document.getElementById(id).innerHTML = r.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${r.emoji}<span>${r.nome}</span>`;
@@ -212,6 +242,8 @@ window.girar = async function() {
             atualizarTela();
             document.getElementById("mensagem").style.color = ganhou ? "#00ffcc" : "#ff6666";
             document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
+           tocarSom(ganhou ? "ganhou" : "perdeu");
+
             if (ganhou && typeof confetti === "function") {
     confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
 }
