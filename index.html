@@ -162,42 +162,54 @@ window.girar = async function() {
     atualizarTela();
 
     const docRef = doc(db, "clientes", codigoAtual);
+    const snapAtual = await getDoc(docRef);
+    const dadosCliente = snapAtual.exists() ? snapAtual.data() : {};
+    const jaGanhouAntes = dadosCliente.ganhou === true;
+
     await updateDoc(docRef, { giros: giros });
 
-    let rand = Math.random() * 100, acum = 0, res = premios[3];
-    for (let p of premios) {
-        acum += parseFloat(p.chance);
-        if (rand <= acum) { res = p; break; }
+    let res = premios[3];
+    if (!jaGanhouAntes) {
+        let rand = Math.random() * 100, acum = 0;
+        for (let p of premios) {
+            acum += parseFloat(p.chance);
+            if (rand <= acum) { res = p; break; }
+        }
+    } else {
+        const semPremio = premios.filter(p => p.emoji !== "2M");
+        res = semPremio[Math.floor(Math.random() * semPremio.length)] || premios[3];
     }
 
-    const ganhou = (res.emoji === "2M");
+    const ganhou = (!jaGanhouAntes && res.emoji === "2M");
     let s1 = ganhou ? res : premios[0];
     let s2 = ganhou ? res : premios[1];
     let s3 = ganhou ? res : premios[3];
+
     if (ganhou) {
-    const vitoriasAtuais = (await getDoc(docRef)).data().vitorias || 0;
-    await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1 });
-}
+        const vitoriasAtuais = dadosCliente.vitorias || 0;
+        await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1 });
+    }
+
     let c = 0;
     const timer = setInterval(() => {
         ["slot1", "slot2", "slot3"].forEach(id => {
             let r = premios[Math.floor(Math.random() * premios.length)];
-           document.getElementById(id).innerHTML = r.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${r.emoji}<span>${r.nome}</span>`;
-
+            document.getElementById(id).innerHTML = r.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${r.emoji}<span>${r.nome}</span>`;
         });
         if (++c > 20) {
             clearInterval(timer);
             document.getElementById("slot1").innerHTML = s1.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${s1.emoji}<span>${s1.nome}</span>`;
-document.getElementById("slot2").innerHTML = s2.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${s2.emoji}<span>${s2.nome}</span>`;
-document.getElementById("slot3").innerHTML = s3.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${s3.emoji}<span>${s3.nome}</span>`;
+            document.getElementById("slot2").innerHTML = s2.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${s2.emoji}<span>${s2.nome}</span>`;
+            document.getElementById("slot3").innerHTML = s3.emoji === "2M" ? `<img src="8dac581a-b728-4515-b383-9c7227df2d55.jpg" style="width:75px;height:75px;object-fit:contain;border-radius:6px;">` : `${s3.emoji}<span>${s3.nome}</span>`;
 
             girando = false;
             atualizarTela();
             document.getElementById("mensagem").style.color = ganhou ? "#00ffcc" : "#ff6666";
- document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
+            document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
         }
     }, 80);
 };
+
 
 window.abrirAdmin = function() {
     const p = document.getElementById("painel-admin");
