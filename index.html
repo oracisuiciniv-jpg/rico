@@ -32,6 +32,12 @@ h1{color:#ffd700;margin-top:0;font-size:22px}
 .btn-salvar{background:#00ffcc;color:#000;border:none;padding:10px;width:100%;font-weight:bold;border-radius:5px;cursor:pointer;margin-top:5px}
 .box-link{background:#111;padding:10px;border-radius:8px;margin-top:10px;font-size:12px;word-break:break-all;border:1px dashed #00ffcc;display:none}
 </style>
+   <script>
+const s = document.createElement("script");
+s.src = "https://cdn." + "jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js";
+document.head.appendChild(s);
+</script>
+
 </head>
 <body>
 
@@ -206,6 +212,10 @@ window.girar = async function() {
             atualizarTela();
             document.getElementById("mensagem").style.color = ganhou ? "#00ffcc" : "#ff6666";
             document.getElementById("mensagem").innerText = ganhou ? `🎉 PARABÉNS! Ganhou: ${res.nome}!` : "Não foi dessa vez!";
+            if (ganhou && typeof confetti === "function") {
+    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+}
+
         }
     }, 80);
 };
