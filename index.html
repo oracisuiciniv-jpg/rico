@@ -50,10 +50,10 @@ h1{color:#ffd700;margin-top:0;font-size:22px}
     <button class="btn-girar" id="btn-girar" onclick="girar()" disabled>GIRAR AGORA</button>
     <div id="mensagem">Digite um código válido para jogar</div>
 
-    <button class="btn-comprar" onclick="togglePix()">💎 COMPRAR 3 GIROS (R$ 0,50)</button>
+    <button class="btn-comprar" onclick="togglePix()">💎 COMPRAR 3 GIROS (R$ 5,00)</button>
 
     <div id="area-pix">
-        <strong style="color:#00ffcc;">Pague R$ 0,50 via Pix</strong>
+        <strong style="color:#00ffcc;">Pague R$ 5,00 via Pix</strong>
         <img id="img-qr" alt="QR Code Pix">
         <button class="btn-copiar" onclick="copiarPix()">📋 Copiar Pix Copia e Cola</button>
         <a id="link-zap" class="btn-zap" target="_blank">📲 Enviar Comprovante no WhatsApp</a>
@@ -95,14 +95,14 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const SENHA_ADMIN = "120595";
 
-const PIX_COPIA_COLA = "00020126580014br.gov.bcb.pix013659caabb0-5da7-49cb-a11e-326086deef6652040000530398654040.505802BR5915SORTEIO PREMIOS6008SALVADOR62070503***6304ACD2";
+const PIX_COPIA_COLA = "00020126360014br.gov.bcb.pix0114+557199668061152040000530398654045.005802BR5924ICARO VINICIUS XAVIER DE6009Sao Paulo62290525REC6B200787AC8DA01821205663045E3C;
 const WHATSAPP_NUM = "5571996680611";
 
 const qrHost = ["api", "qrserver", "com"].join(".");
 document.getElementById("img-qr").src = `https://${qrHost}/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PIX_COPIA_COLA)}`;
 
 const zapHost = ["wa", "me"].join(".");
-const msgZap = encodeURIComponent("Olá! Acabei de pagar R$ 0,50 no Pix pelos 3 giros. Segue o comprovante:");
+const msgZap = encodeURIComponent("Olá! Acabei de pagar R$ 5,00 no Pix pelos 3 giros. Segue o comprovante:");
 document.getElementById("link-zap").href = `https://${zapHost}/${WHATSAPP_NUM}?text=${msgZap}`;
 
 window.togglePix = function() {
@@ -112,7 +112,7 @@ window.togglePix = function() {
 
 window.copiarPix = function() {
     navigator.clipboard.writeText(PIX_COPIA_COLA);
-    alert("Código Pix de R$ 0,50 copiado! Cole na área Pix Copia e Cola do seu banco.");
+    alert("Código Pix de R$ 5,00 copiado! Cole na área Pix Copia e Cola do seu banco.");
 };
 
 let codigoAtual = "";
