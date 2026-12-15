@@ -198,21 +198,23 @@ window.girar = async function() {
     const docRef = doc(db, "clientes", codigoAtual);
     const snapAtual = await getDoc(docRef);
     const dadosCliente = snapAtual.exists() ? snapAtual.data() : {};
-    const jaGanhouAntes = dadosCliente.ganhou === true;
+       const jaGanhouAntes = dadosCliente.ganhou === true;
+    const listaPremios = dadosCliente.premios || premios;
 
     await updateDoc(docRef, { giros: giros });
 
-    let res = premios[3];
+    let res = listaPremios[3];
     if (!jaGanhouAntes) {
         let rand = Math.random() * 100, acum = 0;
-        for (let p of premios) {
+        for (let p of listaPremios) {
             acum += parseFloat(p.chance);
             if (rand <= acum) { res = p; break; }
         }
     } else {
-        const semPremio = premios.filter(p => p.emoji !== "2M");
-        res = semPremio[Math.floor(Math.random() * semPremio.length)] || premios[3];
+        const semPremio = listaPremios.filter(p => p.emoji !== "2M");
+        res = semPremio[Math.floor(Math.random() * semPremio.length)] || listaPremios[3];
     }
+
 
     const ganhou = (!jaGanhouAntes && res.emoji === "2M");
     let s1 = ganhou ? res : premios[0];
@@ -272,7 +274,7 @@ window.criarCliente = async function() {
     const qtd = parseInt(document.getElementById("novos-giros").value) || 0;
     if (!cod || qtd <= 0) return alert("Preencha o código e os giros!");
     try {
-        await setDoc(doc(db, "clientes", cod), { giros: qtd, ganhou: false });
+        await setDoc(doc(db, "clientes", cod), { giros: qtd, ganhou: false, premios: premios });
         const link = `${window.location.href.split('?')[0]}?c=${cod}`;
         const box = document.getElementById("resultado-link");
         box.style.display = "block";
