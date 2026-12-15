@@ -214,13 +214,13 @@ window.girar = async function() {
             acum += parseFloat(p.chance);
             if (rand <= acum) { res = p; break; }
         }
-    } else {
-        const semPremio = listaPremios.filter(p => p.emoji !== "2M");
+        } else {
+        const semPremio = listaPremios.filter(p => ["0", "❌"].includes(p.emoji));
         res = semPremio[Math.floor(Math.random() * semPremio.length)] || listaPremios[3];
     }
 
+    const ganhou = (!jaGanhouAntes && !["0", "❌"].includes(res.emoji));
 
-    const ganhou = (!jaGanhouAntes && res.emoji === "2M");
     let s1 = res, s2 = res, s3 = res;
 if (!ganhou) {
     const pegaAleatorio = () => listaPremios[Math.floor(Math.random() * listaPremios.length)];
