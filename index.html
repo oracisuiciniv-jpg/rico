@@ -217,9 +217,16 @@ window.girar = async function() {
 
 
     const ganhou = (!jaGanhouAntes && res.emoji === "2M");
-    let s1 = ganhou ? res : premios[0];
-    let s2 = ganhou ? res : premios[1];
-    let s3 = ganhou ? res : premios[3];
+    let s1 = res, s2 = res, s3 = res;
+if (!ganhou) {
+    const pegaAleatorio = () => listaPremios[Math.floor(Math.random() * listaPremios.length)];
+    s1 = pegaAleatorio();
+    s2 = pegaAleatorio();
+    do {
+        s3 = pegaAleatorio();
+    } while (s1.emoji === s2.emoji && s2.emoji === s3.emoji);
+}
+
 
     if (ganhou) {
         const vitoriasAtuais = dadosCliente.vitorias || 0;
