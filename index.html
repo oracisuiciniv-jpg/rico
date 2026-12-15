@@ -234,7 +234,8 @@ if (!ganhou) {
 
     if (ganhou) {
         const vitoriasAtuais = dadosCliente.vitorias || 0;
-        await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1 });
+               await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1, premioGanho: `${res.nome} (${res.emoji})` });
+
     }
 
         ["slot1", "slot2", "slot3"].forEach(id => document.getElementById(id).classList.remove("vitoria"));
