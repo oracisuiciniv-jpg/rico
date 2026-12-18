@@ -84,13 +84,42 @@ document.head.appendChild(s);
 <button class="btn-admin" onclick="abrirAdmin()">🔒 Área do Administrador</button>
 
 <div id="painel-admin">
-    <h3>🎟️ Criar Acesso para Cliente</h3>
+      <h3>🎟️ Criar Acesso para Cliente</h3>
     <div class="row">
-        <input type="text" id="novo-codigo" placeholder="Ex: CLIENTE01" style="flex:1;text-transform:uppercase;">
-        <input type="number" id="novos-giros" value="3" style="width:60px;">
+        <input type="text" id="novo-codigo" placeholder="Código (Ex: CLIENTE01)" style="flex:1;text-transform:uppercase;">
+        <input type="number" id="novos-giros" value="3" title="Qtd de Giros" style="width:65px;">
+    </div>
+    <div class="row" style="font-size:12px;color:#ccc;justify-content:space-between;">
+        <label>Qtd Prêmios: 
+            <select id="qtd-premios-link" style="padding:5px;border-radius:5px;background:#333;color:#fff;border:1px solid #444;">
+                <option value="0">0 (Nenhum)</option>
+                <option value="1" selected>1 Prêmio</option>
+                <option value="2">2 Prêmios</option>
+            </select>
+        </label>
+        <label>Só ganha após giro: <input type="number" id="giros-minimos" value="0" min="0" style="width:45px;"></label>
+    </div>
+    <div class="row" style="font-size:12px;color:#ccc;justify-content:space-between;">
+        <label>1º Prêmio: 
+            <select id="premio-escolhido-1" style="padding:5px;border-radius:5px;background:#333;color:#fff;border:1px solid #444;">
+                <option value="AUTO">Aleatório (%)</option>
+                <option value="0">1º Item (Prêmio 2M)</option>
+                <option value="1">2º Item (1B)</option>
+                <option value="2">3º Item (15M)</option>
+            </select>
+        </label>
+        <label>2º Prêmio: 
+            <select id="premio-escolhido-2" style="padding:5px;border-radius:5px;background:#333;color:#fff;border:1px solid #444;">
+                <option value="AUTO">Aleatório (%)</option>
+                <option value="0">1º Item (Prêmio 2M)</option>
+                <option value="1">2º Item (1B)</option>
+                <option value="2">3º Item (15M)</option>
+            </select>
+        </label>
     </div>
     <button class="btn-salvar" onclick="criarCliente()">Gerar Código e Link</button>
     <div id="resultado-link" class="box-link"></div>
+
     <hr style="border-color:#333;margin:15px 0;">
     <h3>⚙️ Chances (%) — Soma = 100%</h3>
     <div id="lista-premios"></div>
@@ -263,24 +292,47 @@ window.girar = async function() {
     const docRef = doc(db, "clientes", codigoAtual);
     const snapAtual = await getDoc(docRef);
     const dadosCliente = snapAtual.exists() ? snapAtual.data() : {};
-    const jaGanhouAntes = dadosCliente.ganhou === true;
+        const vitoriasAtuais = dadosCliente.vitorias || 0;
+    const maxPremios = (dadosCliente.maxPremios !== undefined) ? dadosCliente.maxPremios : (dadosCliente.ganhou ? 0 : 1);
+    const girosMinimos = dadosCliente.girosMinimos || 0;
+    const girosIniciais = dadosCliente.girosIniciais || (giros + 1);
+    const giroAtualNumero = girosIniciais - giros;
+    const girosRestantesAposEste = giros;
+    const premiosFaltando = maxPremios - vitoriasAtuais;
+
+    const podeGanharAgora = (premiosFaltando > 0) && (giroAtualNumero > girosMinimos);
     const listaPremios = dadosCliente.premios || premios;
+    const escolhidos = dadosCliente.premiosEscolhidos || ["AUTO", "AUTO"];
+    const escolhaAtual = escolhidos[vitoriasAtuais] || "AUTO";
 
     await updateDoc(docRef, { giros: giros });
 
-    let res = listaPremios.at(3);
-    if (!jaGanhouAntes) {
-        let rand = Math.random() * 100, acum = 0;
-        for (let p of listaPremios) {
-            acum += parseFloat(p.chance);
-            if (rand <= acum) { res = p; break; }
+    let res = listaPremios[3];
+    if (podeGanharAgora) {
+        if (escolhaAtual !== "AUTO" && listaPremios[parseInt(escolhaAtual)]) {
+            const girosDisponiveisParaGanhar = girosRestantesAposEste + 1;
+            const forcarAgora = (girosDisponiveisParaGanhar <= premiosFaltando);
+            const chanceGarantida = 100 / girosDisponiveisParaGanhar;
+            if (forcarAgora || (Math.random() * 100 <= chanceGarantida)) {
+                res = listaPremios[parseInt(escolhaAtual)];
+            } else {
+                const semPremio = listaPremios.filter(p => ["0", "❌"].includes(p.emoji));
+                res = semPremio[Math.floor(Math.random() * semPremio.length)] || listaPremios[3];
+            }
+        } else {
+            let rand = Math.random() * 100, acum = 0;
+            for (let p of listaPremios) {
+                acum += parseFloat(p.chance);
+                if (rand <= acum) { res = p; break; }
+            }
         }
     } else {
-        const semPremio = listaPremios.filter(p => p.emoji === "0" || p.emoji === "❌");
-        res = semPremio.at(Math.floor(Math.random() * semPremio.length)) || listaPremios.at(3);
+        const semPremio = listaPremios.filter(p => ["0", "❌"].includes(p.emoji));
+        res = semPremio[Math.floor(Math.random() * semPremio.length)] || listaPremios[3];
     }
 
-    const ganhou = (!jaGanhouAntes && res.emoji !== "0" && res.emoji !== "❌");
+    const ganhou = (podeGanharAgora && !["0", "❌"].includes(res.emoji));
+
 
     let s1 = res, s2 = res, s3 = res;
     if (!ganhou) {
@@ -292,10 +344,15 @@ window.girar = async function() {
         } while (s1.emoji === s2.emoji && s2.emoji === s3.emoji);
     }
 
-    if (ganhou) {
-        const vitoriasAtuais = dadosCliente.vitorias || 0;
-        await updateDoc(docRef, { ganhou: true, vitorias: vitoriasAtuais + 1, premioGanho: `${res.nome} (${res.emoji})` });
+       if (ganhou) {
+        const anterior = dadosCliente.premioGanho ? dadosCliente.premioGanho + " + " : "";
+        await updateDoc(docRef, {
+            ganhou: true,
+            vitorias: vitoriasAtuais + 1,
+            premioGanho: anterior + `${res.nome} (${res.emoji})`
+        });
     }
+
 
     new Array("slot1", "slot2", "slot3").forEach(id => document.getElementById(id).classList.remove("vitoria"));
     const renderSlot = (id, item) => {
@@ -347,17 +404,37 @@ window.abrirAdmin = function() {
 window.criarCliente = async function() {
     const cod = document.getElementById("novo-codigo").value.trim().toUpperCase();
     const qtd = parseInt(document.getElementById("novos-giros").value) || 0;
+    const maxP = parseInt(document.getElementById("qtd-premios-link").value);
+    const minG = parseInt(document.getElementById("giros-minimos").value) || 0;
+    const p1 = document.getElementById("premio-escolhido-1").value;
+    const p2 = document.getElementById("premio-escolhido-2").value;
+
     if (!cod || qtd <= 0) return alert("Preencha o código e os giros!");
+    const limitePremios = isNaN(maxP) ? 1 : maxP;
+    if (limitePremios > 0 && minG >= qtd) {
+        return alert(`O campo "Só ganha após giro" (${minG}) precisa ser menor que o total de giros (${qtd})!`);
+    }
+
     try {
-        await setDoc(doc(db, "clientes", cod), { giros: qtd, ganhou: false, premios: premios });
-        const link = `${window.location.href.split('?').at(0)}?c=${cod}`;
+        await setDoc(doc(db, "clientes", cod), {
+            giros: qtd,
+            girosIniciais: qtd,
+            ganhou: false,
+            vitorias: 0,
+            maxPremios: limitePremios,
+            girosMinimos: minG,
+            premiosEscolhidos: [p1, p2],
+            premios: premios
+        });
+        const link = `${window.location.href.split('?')[0]}?c=${cod}`;
         const box = document.getElementById("resultado-link");
         box.style.display = "block";
-        box.innerHTML = `✅ Código <strong>${cod}</strong> criado (${qtd} giros)!<br>Link: <strong>${link}</strong>`;
+        box.innerHTML = `✅ Código <strong>${cod}</strong> criado (${qtd} giros | Prêmios: ${limitePremios} | Após giro ${minG})!<br>Link: <strong>${link}</strong>`;
     } catch (e) {
         alert("Erro ao salvar: " + e.message);
     }
 };
+
 
 window.salvarChances = async function() {
     let soma = 0;
